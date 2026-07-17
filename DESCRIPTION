@@ -1,0 +1,41 @@
+Package: riemannianStats
+Type: Package
+Title: Riemannian Statistics for Dimensionality Reduction and
+        Visualization
+Version: 0.1.1
+Authors@R: c(
+    person(
+        given = "Oldemar",
+        family = "Rodríguez Rojas",
+        email = "oldemar.rodriguez@ucr.ac.cr",
+        role = c("aut", "cre")
+    ),
+    person(
+        given = "Jennifer",
+        family = "Lobo Vásquez",
+        email = "jennifer.lobo@promidat.com",
+        role = c("aut")
+    )
+  )
+Description: Provides tools for applying statistical methods on Riemannian
+    manifolds using local geometry derived from Uniform Manifold Approximation
+    and Projection (UMAP). The package enables dimensionality reduction,
+    visualization, and analysis of complex data through Riemannian versions
+    of principal component analysis and related multivariate methods.
+    Methods are based on McInnes et al. (2018) <doi:10.21105/joss.00861>.
+License: BSD_3_clause + file LICENSE
+Encoding: UTF-8
+Language: en-US
+Depends: R (>= 4.1)
+Imports: rlang, ggplot2, ggrepel, grid, uwot
+Suggests: scatterplot3d, plotly, testthat (>= 3.0.0), knitr, rmarkdown
+Config/testthat/edition: 3
+VignetteBuilder: knitr, rmarkdown
+Config/roxygen2/version: 8.0.0
+NeedsCompilation: no
+Packaged: 2026-07-08 16:34:20 UTC; r3291508
+Author: Oldemar Rodríguez Rojas [aut, cre],
+  Jennifer Lobo Vásquez [aut]
+Maintainer: Oldemar Rodríguez Rojas <oldemar.rodriguez@ucr.ac.cr>
+Repository: CRAN
+Date/Publication: 2026-07-17 13:20:02 UTC
