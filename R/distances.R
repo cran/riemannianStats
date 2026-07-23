@@ -35,7 +35,7 @@ riem.norm <- function(x, y = NULL) {
 }
 
 
-#' Calculate the UMAP-Based Distance Matrix
+#' Calculate the Distance Matrix
 #'
 #' Calculates a pairwise distance matrix from a tensor of Riemannian vector
 #' differences.
@@ -58,16 +58,16 @@ riem.dist <- function(riemannian.diff) {
   }
   
   n.rows <- dim(riemannian.diff)[1]
-  umap.distance.matrix <- matrix(0, nrow = n.rows, ncol = n.rows)
+  distance.matrix <- matrix(0, nrow = n.rows, ncol = n.rows)
   
   for (i in seq_len(n.rows)) {
     for (j in seq_len(n.rows)) {
-      umap.distance.matrix[i, j] <- riem.norm(riemannian.diff[i, j, ])
+      distance.matrix[i, j] <- riem.norm(riemannian.diff[i, j, ])
     }
   }
   
-  rownames(umap.distance.matrix) <- dimnames(riemannian.diff)[[1]]
-  colnames(umap.distance.matrix) <- dimnames(riemannian.diff)[[2]]
+  rownames(distance.matrix) <- dimnames(riemannian.diff)[[1]]
+  colnames(distance.matrix) <- dimnames(riemannian.diff)[[2]]
   
-  umap.distance.matrix
+  distance.matrix
 }

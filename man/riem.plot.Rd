@@ -2,63 +2,20 @@
 % Please edit documentation in R/visualization.R
 \name{riem.plot}
 \alias{riem.plot}
-\title{Plot Riemannian Results}
+\title{Plot Riemannian PCA Results}
 \usage{
-riem.plot(
-  data,
-  choix = c("ind", "var"),
-  components = NULL,
-  correlations = NULL,
-  clusters = NULL,
-  explained.inertia = 0,
-  title = "",
-  ...
-)
+riem.plot(data, ...)
 }
 \arguments{
-\item{data}{A numeric data frame or matrix.}
+\item{data}{A `"riem.pca"` object or a numeric data frame/matrix used by the
+default plotting method.}
 
-\item{choix}{Character. Either `"ind"` for the principal plane or `"var"` for
-the correlation circle.}
-
-\item{components}{A matrix or data frame containing the coordinates of the
-individuals on the components. Required when `choix = "ind"`.}
-
-\item{correlations}{A matrix or data frame containing the correlations
-between variables and components. Required when `choix = "var"`.}
-
-\item{clusters}{Optional vector of cluster labels used to color individuals
-according to the cluster they belong to. Used only when `choix = "ind"`.}
-
-\item{explained.inertia}{Numeric percentage of inertia explained by the
-plotted components. Defaults to `0`.}
-
-\item{title}{Optional character string added above the default title.}
-
-\item{...}{Additional arguments passed to the selected plotting function.}
+\item{...}{Additional arguments passed to methods.}
 }
 \value{
-A `ggplot` object.
+A plot.
 }
 \description{
-Plots either the principal plane for individuals or the correlation circle
-for variables.
-}
-\examples{
-data <- iris[, 1:4]
-components <- prcomp(data, scale. = TRUE)$x
-correlations <- cor(data, components[, 1:2])
-
-riem.plot(
-  data = data,
-  choix = "ind",
-  components = components
-)
-
-riem.plot(
-  data = data,
-  choix = "var",
-  correlations = correlations
-)
-
+Plots individuals or variables from a Riemannian PCA object or from manually
+supplied coordinates.
 }

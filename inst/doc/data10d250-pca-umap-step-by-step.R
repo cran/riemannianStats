@@ -186,7 +186,7 @@ data.viz$Riemannian.Component3 <- components[, 3]
 head(data.viz)
 
 ## ----plot-3d-components, eval=FALSE-------------------------------------------
-# riem.plot.3d(
+# riem.plot3d(
 #   data = data.viz,
 #   x.col = "Riemannian.Component1",
 #   y.col = "Riemannian.Component2",

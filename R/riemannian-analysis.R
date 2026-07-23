@@ -174,4 +174,3 @@
 }
 
 #' Plot a Riemannian Analysis Object
-# ...

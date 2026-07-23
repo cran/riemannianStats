@@ -1,9 +1,9 @@
 ---
-title: "Simple Example of Riemannian STATS: Student Data Set"
+title: "Complete Riemannian PCA Workflow with riem.pca"
 author: "Oldemar Rodríguez Rojas & Jennifer Lobo Vásquez"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Student example}
+  %\VignetteIndexEntry{Complete Riemannian PCA Workflow with riem.pca}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

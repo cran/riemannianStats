@@ -2,7 +2,7 @@
 % Please edit documentation in R/distances.R
 \name{riem.dist}
 \alias{riem.dist}
-\title{Calculate the UMAP-Based Distance Matrix}
+\title{Calculate the Distance Matrix}
 \usage{
 riem.dist(riemannian.diff)
 }

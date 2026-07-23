@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Oldemar Rodríguez Rojas &amp; Jennifer Lobo Vásquez" />
+
+
+<title>Classical and Riemannian Linear Regression with UMAP, ISOMAP, and DBSCAN</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Classical and Riemannian Linear Regression
+with UMAP, ISOMAP, and DBSCAN</h1>
+<h4 class="author">Oldemar Rodríguez Rojas &amp; Jennifer Lobo
+Vásquez</h4>
+
+
+
+<div id="overview" class="section level1">
+<h1>Overview</h1>
+<p>This example shows how to use the <code>riemannianStats</code>
+package to fit a Riemannian linear regression model.</p>
+<p>The objective is to compare a classical linear regression model with
+Riemannian linear regression models. The Riemannian models use a
+similarity matrix to incorporate the local geometric structure of the
+observations.</p>
+<p>In this example, three Riemannian similarity methods are
+illustrated:</p>
+<ul>
+<li>UMAP similarities.</li>
+<li>ISOMAP similarities.</li>
+<li>DBSCAN similarities.</li>
+</ul>
+<p>The <code>riem.lm()</code> function provides two interfaces for
+specifying the response and explanatory variables:</p>
+<ul>
+<li>A standard R formula together with a data frame.</li>
+<li>A predictor data frame or matrix and a response vector passed
+separately.</li>
+</ul>
+</div>
+<div id="load-the-package" class="section level1">
+<h1>1. Load the package</h1>
+<p>The first step is to load the <code>riemannianStats</code>
+package.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(riemannianStats)</span></code></pre></div>
+</div>
+<div id="load-the-data-set" class="section level1">
+<h1>2. Load the data set</h1>
+<p>The data set contains 10 observations, identified as ind_1 through
+ind_10. Each observation has five numeric explanatory variables, named
+X1, X2, X3, X4, and X5, as well as a numeric response variable named y.
+The individual identifiers are stored as the row names of the data
+frame.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="at">X1 =</span> <span class="fu">c</span>(<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">0.2</span>, <span class="fl">0.9</span>, <span class="fl">1.2</span>, <span class="fl">1.5</span>, <span class="fl">4.8</span>, <span class="fl">5.5</span>, <span class="fl">5.2</span>, <span class="fl">6.0</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">X2 =</span> <span class="fu">c</span>(<span class="fl">0.0</span>, <span class="fl">0.1</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span>, <span class="fl">0.3</span>, <span class="fl">0.7</span>, <span class="fl">5.0</span>, <span class="fl">5.1</span>, <span class="fl">5.8</span>, <span class="fl">5.6</span>),</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">X3 =</span> <span class="fu">c</span>(<span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>, <span class="fl">0.3</span>, <span class="fl">5.0</span>, <span class="fl">5.1</span>, <span class="fl">4.9</span>, <span class="fl">5.2</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="at">X4 =</span> <span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.0</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span>, <span class="fl">0.1</span>, <span class="fl">0.3</span>, <span class="fl">4.7</span>, <span class="fl">4.8</span>, <span class="fl">5.3</span>, <span class="fl">5.4</span>),</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">X5 =</span> <span class="fu">c</span>(<span class="fl">0.0</span>, <span class="fl">0.1</span>, <span class="fl">0.0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.1</span>, <span class="fl">4.9</span>, <span class="fl">5.0</span>, <span class="fl">5.1</span>, <span class="fl">5.3</span>),</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">c</span>(</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>    <span class="fl">8.77</span>, <span class="fl">9.09</span>, <span class="fl">8.35</span>, <span class="fl">25.00</span>, <span class="sc">-</span><span class="fl">10.00</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>    <span class="fl">10.00</span>, <span class="fl">12.47</span>, <span class="fl">12.97</span>, <span class="fl">12.31</span>, <span class="fl">13.33</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  ),</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="fu">c</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>    <span class="st">&quot;ind_1&quot;</span>, <span class="st">&quot;ind_2&quot;</span>, <span class="st">&quot;ind_3&quot;</span>, <span class="st">&quot;ind_4&quot;</span>, <span class="st">&quot;ind_5&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>    <span class="st">&quot;ind_6&quot;</span>, <span class="st">&quot;ind_7&quot;</span>, <span class="st">&quot;ind_8&quot;</span>, <span class="st">&quot;ind_9&quot;</span>, <span class="st">&quot;ind_10&quot;</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  )</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>)</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>df</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt;         X1  X2  X3  X4  X5      y</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; ind_1  0.0 0.0 0.1 0.2 0.0   8.77</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; ind_2  0.5 0.1 0.2 0.0 0.1   9.09</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; ind_3  0.2 0.8 0.1 0.3 0.0   8.35</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; ind_4  0.9 0.9 0.2 0.2 0.1  25.00</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; ind_5  1.2 0.3 0.3 0.1 0.2 -10.00</span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; ind_6  1.5 0.7 0.3 0.3 0.1  10.00</span></span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt; ind_7  4.8 5.0 5.0 4.7 4.9  12.47</span></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; ind_8  5.5 5.1 5.1 4.8 5.0  12.97</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; ind_9  5.2 5.8 4.9 5.3 5.1  12.31</span></span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt; ind_10 6.0 5.6 5.2 5.4 5.3  13.33</span></span></code></pre></div>
+<p>The number of neighbors used by the Riemannian similarity methods is
+defined before fitting the models.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>n.neighbors <span class="ot">&lt;-</span> <span class="dv">3</span></span></code></pre></div>
+</div>
+<div id="fit-a-classical-linear-regression-model" class="section level1">
+<h1>3. Fit a classical linear regression model</h1>
+<p>As a reference, a classical linear regression model is fitted using
+the <code>lm()</code> function. This model assumes the usual Euclidean
+structure of the data.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>model.lm <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> ., <span class="at">data =</span> df)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">summary</span>(model.lm)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; Call:</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; lm(formula = y ~ ., data = df)</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; Residuals:</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;    ind_1    ind_2    ind_3    ind_4    ind_5    ind_6    ind_7    ind_8 </span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;   3.7388   5.8996  -8.0998  11.2753 -12.0956  -0.6438  -2.1699   0.9627 </span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;    ind_9   ind_10 </span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;  -2.9092   4.0419 </span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; Coefficients:</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt;             Estimate Std. Error t value Pr(&gt;|t|)</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt; (Intercept)   2.1986     9.5307   0.231    0.829</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt; X1           -4.6526     8.0976  -0.575    0.596</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt; X2           15.3786    14.9561   1.028    0.362</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt; X3           27.4011    47.5770   0.576    0.596</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt; X4            0.4626    32.3015   0.014    0.989</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; X5          -36.9997    63.5189  -0.582    0.591</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt; Residual standard error: 10.23 on 4 degrees of freedom</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt; Multiple R-squared:  0.3665, Adjusted R-squared:  -0.4254 </span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt; F-statistic: 0.4628 on 5 and 4 DF,  p-value: 0.7899</span></span></code></pre></div>
+<p>The expression <code>y ~ .</code> indicates that <code>y</code> is
+the response variable and that all the remaining columns in
+<code>df</code> should be used as explanatory variables.</p>
+<p>The fitted values and the classical coefficient of determination are
+extracted from the model.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>y.hat <span class="ot">&lt;-</span> model.lm<span class="sc">$</span>fitted.values</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">head</span>(y.hat)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;     ind_1     ind_2     ind_3     ind_4     ind_5     ind_6 </span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;  5.031217  3.190372 16.449794 13.724683  2.095639 10.643766</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="fu">summary</span>(model.lm)<span class="sc">$</span>r.squared</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; [1] 0.3664888</span></span></code></pre></div>
+</div>
+<div id="fit-a-riemannian-linear-regression-model-using-a-formula" class="section level1">
+<h1>4. Fit a Riemannian linear regression model using a formula</h1>
+<p>The <code>riem.lm()</code> function supports the standard R formula
+interface. In a formula, the response variable is written on the
+left-hand side of <code>~</code>, while the explanatory variables are
+written on the right-hand side.</p>
+<p>For example, the following formula uses <code>y</code> as the
+response variable and all the remaining columns in <code>df</code> as
+explanatory variables:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fit.umap.formula <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  y <span class="sc">~</span> .,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">min.dist =</span> <span class="fl">0.1</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>fit.umap.formula</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; Riemannian Linear Regression</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; -----------------------------</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; Similarity method: umap </span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; Riemannian center index lambda: 4 </span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; Riemannian center y.lambda: 25 </span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; Riemannian R-squared: 0.983437 </span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; Solver: solve </span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt; Riemannian coefficients:</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;         X1         X2         X3         X4         X5 </span></span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;   3.707026  16.968374  43.124914   7.817295 -70.716339</span></span></code></pre></div>
+<div id="formula-specification-options" class="section level2">
+<h2>Formula specification options</h2>
+<p>There are several ways to specify the explanatory variables in a
+formula.</p>
+<div id="use-one-explanatory-variable" class="section level3">
+<h3>Use one explanatory variable</h3>
+<p>The following formula fits a simple Riemannian linear regression
+model using only <code>X1</code> as an explanatory variable:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  y <span class="sc">~</span> X1,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="list-the-explanatory-variables-explicitly" class="section level3">
+<h3>List the explanatory variables explicitly</h3>
+<p>The variables can be listed individually by separating them with
+<code>+</code>. This option makes it clear which variables are included
+in the model.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3 <span class="sc">+</span> X4 <span class="sc">+</span> X5,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="use-all-the-remaining-variables" class="section level3">
+<h3>Use all the remaining variables</h3>
+<p>The dot <code>.</code> represents all the columns in
+<code>data</code> except the response variable. This is useful when all
+the remaining variables should be included as predictors.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  y <span class="sc">~</span> .,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="exclude-a-variable" class="section level3">
+<h3>Exclude a variable</h3>
+<p>A variable can be removed from the formula using the minus sign
+<code>-</code>. In the following example, all the explanatory variables
+except <code>X5</code> are used:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  y <span class="sc">~</span> . <span class="sc">-</span> X5,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="include-an-interaction" class="section level3">
+<h3>Include an interaction</h3>
+<p>The operator <code>*</code> includes the main effects of both
+variables and their interaction. Therefore, <code>X1 * X2</code> is
+equivalent to <code>X1 + X2 + X1:X2</code>.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">*</span> X2,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>)</span></code></pre></div>
+<p>If only the interaction is required, the <code>:</code> operator can
+be used:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  y <span class="sc">~</span> X1<span class="sc">:</span>X2,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="include-a-mathematical-transformation" class="section level3">
+<h3>Include a mathematical transformation</h3>
+<p>Mathematical transformations can be included directly in the formula.
+For example, <code>I()</code> can be used to include a quadratic
+term:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> <span class="fu">I</span>(X1<span class="sc">^</span><span class="dv">2</span>),</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>)</span></code></pre></div>
+<p>Other functions, such as <code>log()</code> or <code>sqrt()</code>,
+can also be used when they are appropriate for the data:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> <span class="fu">log</span>(X2 <span class="sc">+</span> <span class="dv">1</span>),</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="include-categorical-variables" class="section level3">
+<h3>Include categorical variables</h3>
+<p>If an explanatory variable is a factor, the formula interface
+processes it as a categorical variable. Internally,
+<code>model.matrix()</code> converts its levels into indicator
+variables.</p>
+<p>For example, if the data contained a factor named <code>group</code>,
+it could be included as follows:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> group,</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>)</span></code></pre></div>
+<p>Consequently, the formula interface supports common R formula
+notation, including explicit variable selection, <code>.</code>,
+exclusions, interactions, transformations, and categorical
+variables.</p>
+</div>
+</div>
+</div>
+<div id="fit-the-model-by-passing-the-variables-separately" class="section level1">
+<h1>5. Fit the model by passing the variables separately</h1>
+<p>Alternatively, the explanatory variables and the response variable
+can be passed separately. In this interface, <code>data</code> contains
+the explanatory variables and <code>y</code> contains the numeric
+response vector.</p>
+<p>First, the explanatory variables and the response are extracted from
+the data frame:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>data.analysis <span class="ot">&lt;-</span> df[, <span class="fu">c</span>(<span class="st">&quot;X1&quot;</span>, <span class="st">&quot;X2&quot;</span>, <span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>, <span class="st">&quot;X5&quot;</span>)]</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>y <span class="ot">&lt;-</span> df<span class="sc">$</span>y</span></code></pre></div>
+<p>The Riemannian regression model can then be fitted as follows:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>fit.umap <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>  <span class="at">data =</span> data.analysis,</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>  <span class="at">min.dist =</span> <span class="fl">0.1</span>,</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>)</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a></span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>fit.umap</span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="co">#&gt; Riemannian Linear Regression</span></span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt; -----------------------------</span></span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="co">#&gt; Similarity method: umap </span></span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a><span class="co">#&gt; Riemannian center index lambda: 4 </span></span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a><span class="co">#&gt; Riemannian center y.lambda: 25 </span></span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a><span class="co">#&gt; Riemannian R-squared: 0.983437 </span></span>
+<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="co">#&gt; Solver: solve </span></span>
+<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a><span class="co">#&gt; Riemannian coefficients:</span></span>
+<span id="cb17-20"><a href="#cb17-20" tabindex="-1"></a><span class="co">#&gt;         X1         X2         X3         X4         X5 </span></span>
+<span id="cb17-21"><a href="#cb17-21" tabindex="-1"></a><span class="co">#&gt;   3.707026  16.968374  43.124914   7.817295 -70.716339</span></span></code></pre></div>
+<p>Therefore, the following two calls represent equivalent ways of
+specifying the same response and explanatory variables:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="co"># Formula interface</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3 <span class="sc">+</span> X4 <span class="sc">+</span> X5,</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>)</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co"># Separate data and response interface</span></span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a>  <span class="at">data =</span> df[, <span class="fu">c</span>(<span class="st">&quot;X1&quot;</span>, <span class="st">&quot;X2&quot;</span>, <span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>, <span class="st">&quot;X5&quot;</span>)],</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>  <span class="at">y =</span> df<span class="sc">$</span>y,</span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;umap&quot;</span></span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a>)</span></code></pre></div>
+<p>The formula interface is convenient when the variables are stored in
+a single data frame. The separate interface is useful when the predictor
+matrix and response vector have already been prepared independently.</p>
+</div>
+<div id="inspect-the-riemannian-regression-results-with-umap" class="section level1">
+<h1>6. Inspect the Riemannian regression results with UMAP</h1>
+<p>The fitted model stores the transformed response, fitted values,
+residuals, and Riemannian weights. These values are expressed on the
+Riemannian transformed scale.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>riem.results.umap <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>  <span class="at">y.R =</span> fit.umap<span class="sc">$</span>y.R,</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>  <span class="at">yhat.R =</span> fit.umap<span class="sc">$</span>yhat.R,</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>  <span class="at">residual.R =</span> fit.umap<span class="sc">$</span>residuals.R,</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>  <span class="at">weight =</span> fit.umap<span class="sc">$</span>weights</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>)</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>riem.results.umap</span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a><span class="co">#&gt;           y.R     yhat.R residual.R    weight</span></span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a><span class="co">#&gt; 1  -16.230000 -15.848717 -0.3812827 1.0000000</span></span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a><span class="co">#&gt; 2  -15.910000 -16.620968  0.7109684 1.0000000</span></span>
+<span id="cb19-12"><a href="#cb19-12" tabindex="-1"></a><span class="co">#&gt; 3    0.000000   0.000000  0.0000000 0.0000000</span></span>
+<span id="cb19-13"><a href="#cb19-13" tabindex="-1"></a><span class="co">#&gt; 4    0.000000   0.000000  0.0000000 1.0000000</span></span>
+<span id="cb19-14"><a href="#cb19-14" tabindex="-1"></a><span class="co">#&gt; 5   -6.028931  -2.172101 -3.8568297 0.1722552</span></span>
+<span id="cb19-15"><a href="#cb19-15" tabindex="-1"></a><span class="co">#&gt; 6    0.000000   0.000000  0.0000000 0.0000000</span></span>
+<span id="cb19-16"><a href="#cb19-16" tabindex="-1"></a><span class="co">#&gt; 7  -12.530000 -13.233280  0.7032798 1.0000000</span></span>
+<span id="cb19-17"><a href="#cb19-17" tabindex="-1"></a><span class="co">#&gt; 8  -12.030000 -10.918937 -1.1110628 1.0000000</span></span>
+<span id="cb19-18"><a href="#cb19-18" tabindex="-1"></a><span class="co">#&gt; 9  -12.690000 -11.941153 -0.7488472 1.0000000</span></span>
+<span id="cb19-19"><a href="#cb19-19" tabindex="-1"></a><span class="co">#&gt; 10 -11.670000 -12.793271  1.1232708 1.0000000</span></span></code></pre></div>
+<p>The Riemannian regression coefficients and the Riemannian coefficient
+of determination can also be extracted directly from the fitted
+model.</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>fit.umap<span class="sc">$</span>beta.R</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="co">#&gt;         X1         X2         X3         X4         X5 </span></span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="co">#&gt;   3.707026  16.968374  43.124914   7.817295 -70.716339</span></span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>fit.umap<span class="sc">$</span>R2.R</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.9834373</span></span></code></pre></div>
+</div>
+<div id="convert-umap-riemannian-results-to-the-original-scale" class="section level1">
+<h1>7. Convert UMAP Riemannian results to the original scale</h1>
+<p>The <code>riem.original.scale()</code> function converts the fitted
+values from the Riemannian transformed scale back to the original
+response scale.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>orig.umap <span class="ot">&lt;-</span> <span class="fu">riem.original.scale</span>(fit.umap)</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>orig.umap<span class="sc">$</span>table</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="co">#&gt;    y.original yhat.original residual.original y.c.lambda yhat.c.lambda</span></span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="co">#&gt; 1        8.77      9.151283        -0.3812827     -16.23   -15.8487173</span></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="co">#&gt; 2        9.09      8.379032         0.7109684     -15.91   -16.6209684</span></span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="co">#&gt; 3        8.35     24.249116       -15.8991164     -16.65    -0.7508836</span></span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a><span class="co">#&gt; 4       25.00     25.000000         0.0000000       0.00     0.0000000</span></span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a><span class="co">#&gt; 5      -10.00     12.390212       -22.3902115     -35.00   -12.6097885</span></span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a><span class="co">#&gt; 6       10.00     28.924762       -18.9247617     -15.00     3.9247617</span></span>
+<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a><span class="co">#&gt; 7       12.47     11.766720         0.7032798     -12.53   -13.2332798</span></span>
+<span id="cb21-12"><a href="#cb21-12" tabindex="-1"></a><span class="co">#&gt; 8       12.97     14.081063        -1.1110628     -12.03   -10.9189372</span></span>
+<span id="cb21-13"><a href="#cb21-13" tabindex="-1"></a><span class="co">#&gt; 9       12.31     13.058847        -0.7488472     -12.69   -11.9411528</span></span>
+<span id="cb21-14"><a href="#cb21-14" tabindex="-1"></a><span class="co">#&gt; 10      13.33     12.206729         1.1232708     -11.67   -12.7932708</span></span>
+<span id="cb21-15"><a href="#cb21-15" tabindex="-1"></a><span class="co">#&gt;       weight</span></span>
+<span id="cb21-16"><a href="#cb21-16" tabindex="-1"></a><span class="co">#&gt; 1  1.0000000</span></span>
+<span id="cb21-17"><a href="#cb21-17" tabindex="-1"></a><span class="co">#&gt; 2  1.0000000</span></span>
+<span id="cb21-18"><a href="#cb21-18" tabindex="-1"></a><span class="co">#&gt; 3  0.0000000</span></span>
+<span id="cb21-19"><a href="#cb21-19" tabindex="-1"></a><span class="co">#&gt; 4  1.0000000</span></span>
+<span id="cb21-20"><a href="#cb21-20" tabindex="-1"></a><span class="co">#&gt; 5  0.1722552</span></span>
+<span id="cb21-21"><a href="#cb21-21" tabindex="-1"></a><span class="co">#&gt; 6  0.0000000</span></span>
+<span id="cb21-22"><a href="#cb21-22" tabindex="-1"></a><span class="co">#&gt; 7  1.0000000</span></span>
+<span id="cb21-23"><a href="#cb21-23" tabindex="-1"></a><span class="co">#&gt; 8  1.0000000</span></span>
+<span id="cb21-24"><a href="#cb21-24" tabindex="-1"></a><span class="co">#&gt; 9  1.0000000</span></span>
+<span id="cb21-25"><a href="#cb21-25" tabindex="-1"></a><span class="co">#&gt; 10 1.0000000</span></span>
+<span id="cb21-26"><a href="#cb21-26" tabindex="-1"></a></span>
+<span id="cb21-27"><a href="#cb21-27" tabindex="-1"></a>orig.umap<span class="sc">$</span>yhat.original</span>
+<span id="cb21-28"><a href="#cb21-28" tabindex="-1"></a><span class="co">#&gt;  [1]  9.151283  8.379032 24.249116 25.000000 12.390212 28.924762 11.766720</span></span>
+<span id="cb21-29"><a href="#cb21-29" tabindex="-1"></a><span class="co">#&gt;  [8] 14.081063 13.058847 12.206729</span></span></code></pre></div>
+</div>
+<div id="fit-a-riemannian-linear-regression-model-using-isomap-similarities" class="section level1">
+<h1>8. Fit a Riemannian linear regression model using ISOMAP
+similarities</h1>
+<p>A second Riemannian regression model is fitted using ISOMAP
+similarities. ISOMAP constructs a neighborhood graph and uses
+shortest-path distances to approximate geodesic distances along the
+underlying data manifold.</p>
+<p>The formula interface can be used with ISOMAP similarities as
+follows:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>fit.isomap <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>  y <span class="sc">~</span> .,</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;isomap&quot;</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>)</span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a></span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a>fit.isomap</span>
+<span id="cb22-10"><a href="#cb22-10" tabindex="-1"></a><span class="co">#&gt; Riemannian Linear Regression</span></span>
+<span id="cb22-11"><a href="#cb22-11" tabindex="-1"></a><span class="co">#&gt; -----------------------------</span></span>
+<span id="cb22-12"><a href="#cb22-12" tabindex="-1"></a><span class="co">#&gt; Similarity method: isomap </span></span>
+<span id="cb22-13"><a href="#cb22-13" tabindex="-1"></a><span class="co">#&gt; Riemannian center index lambda: 6 </span></span>
+<span id="cb22-14"><a href="#cb22-14" tabindex="-1"></a><span class="co">#&gt; Riemannian center y.lambda: 10 </span></span>
+<span id="cb22-15"><a href="#cb22-15" tabindex="-1"></a><span class="co">#&gt; Riemannian R-squared: 0.940558 </span></span>
+<span id="cb22-16"><a href="#cb22-16" tabindex="-1"></a><span class="co">#&gt; Solver: solve </span></span>
+<span id="cb22-17"><a href="#cb22-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-18"><a href="#cb22-18" tabindex="-1"></a><span class="co">#&gt; Riemannian coefficients:</span></span>
+<span id="cb22-19"><a href="#cb22-19" tabindex="-1"></a><span class="co">#&gt;         X1         X2         X3         X4         X5 </span></span>
+<span id="cb22-20"><a href="#cb22-20" tabindex="-1"></a><span class="co">#&gt;   0.608941  -0.112204   6.704858   3.996546 -10.029041</span></span></code></pre></div>
+<p>The separate interface is also valid:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>fit.isomap <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="at">data =</span> data.analysis,</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;isomap&quot;</span>,</span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>)</span></code></pre></div>
+<p>The <code>n.neighbors</code> argument controls the number of nearest
+neighbors used to construct the neighborhood graph. The optional
+<code>max.neighbors</code> argument can be used when the implementation
+needs to increase the neighborhood size to obtain a connected graph.</p>
+</div>
+<div id="inspect-the-riemannian-regression-results-with-isomap" class="section level1">
+<h1>9. Inspect the Riemannian regression results with ISOMAP</h1>
+<p>The transformed response, fitted values, residuals, and weights are
+extracted from the ISOMAP-based Riemannian model.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>riem.results.isomap <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>  <span class="at">y.R =</span> fit.isomap<span class="sc">$</span>y.R,</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>  <span class="at">yhat.R =</span> fit.isomap<span class="sc">$</span>yhat.R,</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>  <span class="at">residual.R =</span> fit.isomap<span class="sc">$</span>residuals.R,</span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>  <span class="at">weight =</span> fit.isomap<span class="sc">$</span>weights</span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>)</span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>riem.results.isomap</span>
+<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a><span class="co">#&gt;            y.R      yhat.R   residual.R     weight</span></span>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a><span class="co">#&gt; 1  -0.17062230 -0.21814548  0.047523177 0.13871732</span></span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="co">#&gt; 2  -0.08597998 -0.22780609  0.141826114 0.09448349</span></span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a><span class="co">#&gt; 3  -0.17067994 -0.11801853 -0.052661412 0.10344239</span></span>
+<span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a><span class="co">#&gt; 4   0.76014321 -0.07388316  0.834026367 0.05067621</span></span>
+<span id="cb24-14"><a href="#cb24-14" tabindex="-1"></a><span class="co">#&gt; 5  -0.85658435 -0.08308927 -0.773495082 0.04282922</span></span>
+<span id="cb24-15"><a href="#cb24-15" tabindex="-1"></a><span class="co">#&gt; 6   0.00000000  0.00000000  0.000000000 1.00000000</span></span>
+<span id="cb24-16"><a href="#cb24-16" tabindex="-1"></a><span class="co">#&gt; 7   1.87128474  1.88285078 -0.011566046 0.75760516</span></span>
+<span id="cb24-17"><a href="#cb24-17" tabindex="-1"></a><span class="co">#&gt; 8   2.35307946  2.35113116  0.001948301 0.79228265</span></span>
+<span id="cb24-18"><a href="#cb24-18" tabindex="-1"></a><span class="co">#&gt; 9   1.90186169  1.94361461 -0.041752916 0.82331675</span></span>
+<span id="cb24-19"><a href="#cb24-19" tabindex="-1"></a><span class="co">#&gt; 10  2.86807133  2.82122639  0.046844934 0.86128268</span></span></code></pre></div>
+<p>The coefficients and coefficient of determination can also be
+extracted directly from the fitted model.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>fit.isomap<span class="sc">$</span>beta.R</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="co">#&gt;          X1          X2          X3          X4          X5 </span></span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="co">#&gt;   0.6089405  -0.1122042   6.7048582   3.9965459 -10.0290406</span></span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a></span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>fit.isomap<span class="sc">$</span>R2.R</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.9405576</span></span></code></pre></div>
+</div>
+<div id="convert-isomap-riemannian-results-to-the-original-scale" class="section level1">
+<h1>10. Convert ISOMAP Riemannian results to the original scale</h1>
+<p>The fitted values from the ISOMAP-based model are converted back to
+the original response scale.</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>orig.isomap <span class="ot">&lt;-</span> <span class="fu">riem.original.scale</span>(fit.isomap)</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>orig.isomap<span class="sc">$</span>table</span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a><span class="co">#&gt;    y.original yhat.original residual.original y.c.lambda yhat.c.lambda</span></span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a><span class="co">#&gt; 1        8.77      8.427410       0.342590074      -1.23     -1.572590</span></span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a><span class="co">#&gt; 2        9.09      7.588932       1.501067636      -0.91     -2.411068</span></span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a><span class="co">#&gt; 3        8.35      8.859089      -0.509089295      -1.65     -1.140911</span></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="co">#&gt; 4       25.00      8.542054      16.457945570      15.00     -1.457946</span></span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="co">#&gt; 5      -10.00      8.059986     -18.059986262     -20.00     -1.940014</span></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="co">#&gt; 6       10.00     10.000000       0.000000000       0.00      0.000000</span></span>
+<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="co">#&gt; 7       12.47     12.485267      -0.015266588       2.47      2.485267</span></span>
+<span id="cb26-12"><a href="#cb26-12" tabindex="-1"></a><span class="co">#&gt; 8       12.97     12.967541       0.002459098       2.97      2.967541</span></span>
+<span id="cb26-13"><a href="#cb26-13" tabindex="-1"></a><span class="co">#&gt; 9       12.31     12.360713      -0.050713066       2.31      2.360713</span></span>
+<span id="cb26-14"><a href="#cb26-14" tabindex="-1"></a><span class="co">#&gt; 10      13.33     13.275610       0.054389732       3.33      3.275610</span></span>
+<span id="cb26-15"><a href="#cb26-15" tabindex="-1"></a><span class="co">#&gt;        weight</span></span>
+<span id="cb26-16"><a href="#cb26-16" tabindex="-1"></a><span class="co">#&gt; 1  0.13871732</span></span>
+<span id="cb26-17"><a href="#cb26-17" tabindex="-1"></a><span class="co">#&gt; 2  0.09448349</span></span>
+<span id="cb26-18"><a href="#cb26-18" tabindex="-1"></a><span class="co">#&gt; 3  0.10344239</span></span>
+<span id="cb26-19"><a href="#cb26-19" tabindex="-1"></a><span class="co">#&gt; 4  0.05067621</span></span>
+<span id="cb26-20"><a href="#cb26-20" tabindex="-1"></a><span class="co">#&gt; 5  0.04282922</span></span>
+<span id="cb26-21"><a href="#cb26-21" tabindex="-1"></a><span class="co">#&gt; 6  1.00000000</span></span>
+<span id="cb26-22"><a href="#cb26-22" tabindex="-1"></a><span class="co">#&gt; 7  0.75760516</span></span>
+<span id="cb26-23"><a href="#cb26-23" tabindex="-1"></a><span class="co">#&gt; 8  0.79228265</span></span>
+<span id="cb26-24"><a href="#cb26-24" tabindex="-1"></a><span class="co">#&gt; 9  0.82331675</span></span>
+<span id="cb26-25"><a href="#cb26-25" tabindex="-1"></a><span class="co">#&gt; 10 0.86128268</span></span>
+<span id="cb26-26"><a href="#cb26-26" tabindex="-1"></a></span>
+<span id="cb26-27"><a href="#cb26-27" tabindex="-1"></a>orig.isomap<span class="sc">$</span>yhat.original</span>
+<span id="cb26-28"><a href="#cb26-28" tabindex="-1"></a><span class="co">#&gt;  [1]  8.427410  7.588932  8.859089  8.542054  8.059986 10.000000 12.485267</span></span>
+<span id="cb26-29"><a href="#cb26-29" tabindex="-1"></a><span class="co">#&gt;  [8] 12.967541 12.360713 13.275610</span></span></code></pre></div>
+</div>
+<div id="fit-a-riemannian-linear-regression-model-using-dbscan-similarities" class="section level1">
+<h1>11. Fit a Riemannian linear regression model using DBSCAN
+similarities</h1>
+<p>A third Riemannian regression model is fitted using DBSCAN
+similarities. This allows the model to incorporate a density-based local
+structure.</p>
+<p>The formula interface can also be used with DBSCAN similarities:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>fit.dbscan <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>  y <span class="sc">~</span> .,</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;dbscan&quot;</span>,</span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a>)</span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a></span>
+<span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a>fit.dbscan</span>
+<span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a><span class="co">#&gt; Riemannian Linear Regression</span></span>
+<span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a><span class="co">#&gt; -----------------------------</span></span>
+<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a><span class="co">#&gt; Similarity method: dbscan </span></span>
+<span id="cb27-13"><a href="#cb27-13" tabindex="-1"></a><span class="co">#&gt; Riemannian center index lambda: 6 </span></span>
+<span id="cb27-14"><a href="#cb27-14" tabindex="-1"></a><span class="co">#&gt; Riemannian center y.lambda: 10 </span></span>
+<span id="cb27-15"><a href="#cb27-15" tabindex="-1"></a><span class="co">#&gt; Riemannian R-squared: 0.732843 </span></span>
+<span id="cb27-16"><a href="#cb27-16" tabindex="-1"></a><span class="co">#&gt; Solver: solve </span></span>
+<span id="cb27-17"><a href="#cb27-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb27-18"><a href="#cb27-18" tabindex="-1"></a><span class="co">#&gt; Riemannian coefficients:</span></span>
+<span id="cb27-19"><a href="#cb27-19" tabindex="-1"></a><span class="co">#&gt;         X1         X2         X3         X4         X5 </span></span>
+<span id="cb27-20"><a href="#cb27-20" tabindex="-1"></a><span class="co">#&gt;   0.020087   1.088430  13.134867   7.220052 -19.915526</span></span></code></pre></div>
+<p>The separate interface is also valid:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>fit.dbscan <span class="ot">&lt;-</span> <span class="fu">riem.lm</span>(</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>  <span class="at">data =</span> data.analysis,</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>  <span class="at">n.neighbors =</span> n.neighbors,</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>  <span class="at">similarities =</span> <span class="st">&quot;dbscan&quot;</span>,</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>  <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span></span>
+<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>)</span></code></pre></div>
+<p>The choice between the formula and separate interfaces changes only
+how the response and predictors are supplied. It does not change the
+selected similarity method.</p>
+</div>
+<div id="inspect-the-riemannian-regression-results-with-dbscan" class="section level1">
+<h1>12. Inspect the Riemannian regression results with DBSCAN</h1>
+<p>The transformed response, fitted values, residuals, and weights are
+extracted from the DBSCAN-based Riemannian model.</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>riem.results.dbscan <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>  <span class="at">y.R =</span> fit.dbscan<span class="sc">$</span>y.R,</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>  <span class="at">yhat.R =</span> fit.dbscan<span class="sc">$</span>yhat.R,</span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>  <span class="at">residual.R =</span> fit.dbscan<span class="sc">$</span>residuals.R,</span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>  <span class="at">weight =</span> fit.dbscan<span class="sc">$</span>weights</span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>)</span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a></span>
+<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a>riem.results.dbscan</span>
+<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a><span class="co">#&gt;           y.R     yhat.R residual.R    weight</span></span>
+<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a><span class="co">#&gt; 1  -0.3641445 -0.6363519  0.2722075 0.2960524</span></span>
+<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a><span class="co">#&gt; 2  -0.1745784 -0.7966619  0.6220835 0.1918443</span></span>
+<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a><span class="co">#&gt; 3  -0.3318597 -0.1111610 -0.2206987 0.2011271</span></span>
+<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a><span class="co">#&gt; 4   2.1731498 -0.2651037  2.4382535 0.1448767</span></span>
+<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a><span class="co">#&gt; 5  -2.7235950 -0.5279636 -2.1956314 0.1361797</span></span>
+<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a><span class="co">#&gt; 6   0.0000000  0.0000000  0.0000000 1.0000000</span></span>
+<span id="cb29-16"><a href="#cb29-16" tabindex="-1"></a><span class="co">#&gt; 7   2.4353468  2.6168785 -0.1815317 0.9859704</span></span>
+<span id="cb29-17"><a href="#cb29-17" tabindex="-1"></a><span class="co">#&gt; 8   2.9301543  2.7831115  0.1470427 0.9865839</span></span>
+<span id="cb29-18"><a href="#cb29-18" tabindex="-1"></a><span class="co">#&gt; 9   2.2802246  2.5352275 -0.2550029 0.9871102</span></span>
+<span id="cb29-19"><a href="#cb29-19" tabindex="-1"></a><span class="co">#&gt; 10  3.2891279  3.0086889  0.2804390 0.9877261</span></span></code></pre></div>
+<p>The Riemannian regression coefficients and the Riemannian coefficient
+of determination are shown separately.</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>fit.dbscan<span class="sc">$</span>beta.R</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a><span class="co">#&gt;           X1           X2           X3           X4           X5 </span></span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a><span class="co">#&gt;   0.02008663   1.08843009  13.13486727   7.22005203 -19.91552618</span></span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a></span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>fit.dbscan<span class="sc">$</span>R2.R</span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.7328433</span></span></code></pre></div>
+</div>
+<div id="convert-dbscan-riemannian-results-to-the-original-scale" class="section level1">
+<h1>13. Convert DBSCAN Riemannian results to the original scale</h1>
+<p>The fitted values from the DBSCAN-based Riemannian model are
+converted back to the original response scale.</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>orig.dbscan <span class="ot">&lt;-</span> <span class="fu">riem.original.scale</span>(fit.dbscan)</span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a>orig.dbscan<span class="sc">$</span>table</span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a><span class="co">#&gt;    y.original yhat.original residual.original y.c.lambda yhat.c.lambda</span></span>
+<span id="cb31-5"><a href="#cb31-5" tabindex="-1"></a><span class="co">#&gt; 1        8.77      7.850543         0.9194570      -1.23    -2.1494570</span></span>
+<span id="cb31-6"><a href="#cb31-6" tabindex="-1"></a><span class="co">#&gt; 2        9.09      5.847353         3.2426470      -0.91    -4.1526470</span></span>
+<span id="cb31-7"><a href="#cb31-7" tabindex="-1"></a><span class="co">#&gt; 3        8.35      9.447310        -1.0973096      -1.65    -0.5526904</span></span>
+<span id="cb31-8"><a href="#cb31-8" tabindex="-1"></a><span class="co">#&gt; 4       25.00      8.170142        16.8298579      15.00    -1.8298579</span></span>
+<span id="cb31-9"><a href="#cb31-9" tabindex="-1"></a><span class="co">#&gt; 5      -10.00      6.123039       -16.1230390     -20.00    -3.8769610</span></span>
+<span id="cb31-10"><a href="#cb31-10" tabindex="-1"></a><span class="co">#&gt; 6       10.00     10.000000         0.0000000       0.00     0.0000000</span></span>
+<span id="cb31-11"><a href="#cb31-11" tabindex="-1"></a><span class="co">#&gt; 7       12.47     12.654115        -0.1841147       2.47     2.6541147</span></span>
+<span id="cb31-12"><a href="#cb31-12" tabindex="-1"></a><span class="co">#&gt; 8       12.97     12.820958         0.1490423       2.97     2.8209577</span></span>
+<span id="cb31-13"><a href="#cb31-13" tabindex="-1"></a><span class="co">#&gt; 9       12.31     12.568333        -0.2583327       2.31     2.5683327</span></span>
+<span id="cb31-14"><a href="#cb31-14" tabindex="-1"></a><span class="co">#&gt; 10      13.33     13.046076         0.2839238       3.33     3.0460762</span></span>
+<span id="cb31-15"><a href="#cb31-15" tabindex="-1"></a><span class="co">#&gt;       weight</span></span>
+<span id="cb31-16"><a href="#cb31-16" tabindex="-1"></a><span class="co">#&gt; 1  0.2960524</span></span>
+<span id="cb31-17"><a href="#cb31-17" tabindex="-1"></a><span class="co">#&gt; 2  0.1918443</span></span>
+<span id="cb31-18"><a href="#cb31-18" tabindex="-1"></a><span class="co">#&gt; 3  0.2011271</span></span>
+<span id="cb31-19"><a href="#cb31-19" tabindex="-1"></a><span class="co">#&gt; 4  0.1448767</span></span>
+<span id="cb31-20"><a href="#cb31-20" tabindex="-1"></a><span class="co">#&gt; 5  0.1361797</span></span>
+<span id="cb31-21"><a href="#cb31-21" tabindex="-1"></a><span class="co">#&gt; 6  1.0000000</span></span>
+<span id="cb31-22"><a href="#cb31-22" tabindex="-1"></a><span class="co">#&gt; 7  0.9859704</span></span>
+<span id="cb31-23"><a href="#cb31-23" tabindex="-1"></a><span class="co">#&gt; 8  0.9865839</span></span>
+<span id="cb31-24"><a href="#cb31-24" tabindex="-1"></a><span class="co">#&gt; 9  0.9871102</span></span>
+<span id="cb31-25"><a href="#cb31-25" tabindex="-1"></a><span class="co">#&gt; 10 0.9877261</span></span>
+<span id="cb31-26"><a href="#cb31-26" tabindex="-1"></a></span>
+<span id="cb31-27"><a href="#cb31-27" tabindex="-1"></a>orig.dbscan<span class="sc">$</span>yhat.original</span>
+<span id="cb31-28"><a href="#cb31-28" tabindex="-1"></a><span class="co">#&gt;  [1]  7.850543  5.847353  9.447310  8.170142  6.123039 10.000000 12.654115</span></span>
+<span id="cb31-29"><a href="#cb31-29" tabindex="-1"></a><span class="co">#&gt;  [8] 12.820958 12.568333 13.046076</span></span></code></pre></div>
+</div>
+<div id="compare-the-models" class="section level1">
+<h1>14. Compare the models</h1>
+<p>The classical model and the Riemannian models can be compared using
+their respective coefficients of determination.</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>  <span class="at">Model =</span> <span class="fu">c</span>(</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a>    <span class="st">&quot;Classical LM&quot;</span>,</span>
+<span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a>    <span class="st">&quot;Riemannian LM - UMAP&quot;</span>,</span>
+<span id="cb32-5"><a href="#cb32-5" tabindex="-1"></a>    <span class="st">&quot;Riemannian LM - ISOMAP&quot;</span>,</span>
+<span id="cb32-6"><a href="#cb32-6" tabindex="-1"></a>    <span class="st">&quot;Riemannian LM - DBSCAN&quot;</span></span>
+<span id="cb32-7"><a href="#cb32-7" tabindex="-1"></a>  ),</span>
+<span id="cb32-8"><a href="#cb32-8" tabindex="-1"></a>  <span class="at">R2 =</span> <span class="fu">c</span>(</span>
+<span id="cb32-9"><a href="#cb32-9" tabindex="-1"></a>    <span class="fu">summary</span>(model.lm)<span class="sc">$</span>r.squared,</span>
+<span id="cb32-10"><a href="#cb32-10" tabindex="-1"></a>    fit.umap<span class="sc">$</span>R2.R,</span>
+<span id="cb32-11"><a href="#cb32-11" tabindex="-1"></a>    fit.isomap<span class="sc">$</span>R2.R,</span>
+<span id="cb32-12"><a href="#cb32-12" tabindex="-1"></a>    fit.dbscan<span class="sc">$</span>R2.R</span>
+<span id="cb32-13"><a href="#cb32-13" tabindex="-1"></a>  )</span>
+<span id="cb32-14"><a href="#cb32-14" tabindex="-1"></a>)</span>
+<span id="cb32-15"><a href="#cb32-15" tabindex="-1"></a></span>
+<span id="cb32-16"><a href="#cb32-16" tabindex="-1"></a>comparison</span>
+<span id="cb32-17"><a href="#cb32-17" tabindex="-1"></a><span class="co">#&gt;                    Model        R2</span></span>
+<span id="cb32-18"><a href="#cb32-18" tabindex="-1"></a><span class="co">#&gt; 1           Classical LM 0.3664888</span></span>
+<span id="cb32-19"><a href="#cb32-19" tabindex="-1"></a><span class="co">#&gt; 2   Riemannian LM - UMAP 0.9834373</span></span>
+<span id="cb32-20"><a href="#cb32-20" tabindex="-1"></a><span class="co">#&gt; 3 Riemannian LM - ISOMAP 0.9405576</span></span>
+<span id="cb32-21"><a href="#cb32-21" tabindex="-1"></a><span class="co">#&gt; 4 Riemannian LM - DBSCAN 0.7328433</span></span></code></pre></div>
+<p>The classical and Riemannian coefficients of determination are
+calculated on different representations of the response. The classical
+value is calculated on the original scale, whereas <code>R2.R</code> is
+calculated on the Riemannian transformed scale. Therefore, the
+comparison should be interpreted with this distinction in mind.</p>
+</div>
+<div id="summary" class="section level1">
+<h1>15. Summary</h1>
+<p>This example illustrates how to fit a classical linear regression
+model and Riemannian linear regression models using the
+<code>riemannianStats</code> package.</p>
+<p>The <code>riem.lm()</code> function supports two interfaces. The
+first uses a standard R formula together with a data frame:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a>  y <span class="sc">~</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3,</span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a>  <span class="at">data =</span> df</span>
+<span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a>)</span></code></pre></div>
+<p>The second passes the explanatory variables and response variable
+separately:</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="fu">riem.lm</span>(</span>
+<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a>  <span class="at">data =</span> X,</span>
+<span id="cb34-3"><a href="#cb34-3" tabindex="-1"></a>  <span class="at">y =</span> y</span>
+<span id="cb34-4"><a href="#cb34-4" tabindex="-1"></a>)</span></code></pre></div>
+<p>Several formula specifications are available:</p>
+<ul>
+<li><code>y ~ X1</code> fits a model with one explanatory variable.</li>
+<li><code>y ~ X1 + X2</code> lists the explanatory variables
+explicitly.</li>
+<li><code>y ~ .</code> uses all the remaining variables in the data
+frame.</li>
+<li><code>y ~ . - X5</code> uses all the remaining variables except
+<code>X5</code>.</li>
+<li><code>y ~ X1 * X2</code> includes main effects and an
+interaction.</li>
+<li><code>y ~ X1:X2</code> includes only the interaction.</li>
+<li><code>y ~ X1 + I(X1^2)</code> includes a quadratic term.</li>
+<li><code>y ~ X1 + group</code> can include a categorical variable.</li>
+</ul>
+<p>The formula interface is useful when the response and explanatory
+variables are stored in the same data frame. The separate interface is
+useful when the predictor matrix and response vector have already been
+prepared.</p>
+<p>The Riemannian models differ in how the local geometric structure is
+constructed. The UMAP model uses a fuzzy neighborhood-based similarity
+structure, the ISOMAP model approximates geodesic distances through
+shortest paths in a neighborhood graph, and the DBSCAN model uses a
+density-based similarity structure.</p>
+<p>The fitted Riemannian models store their results on the transformed
+Riemannian scale. The <code>riem.original.scale()</code> function can
+then be used to convert the fitted values back to the original response
+scale.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

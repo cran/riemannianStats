@@ -4,7 +4,9 @@
 #' @importFrom rlang .data
 NULL
 
-
+# ============================================================
+# Internal helpers
+# ============================================================
 .visualization.title <- function(title, default.title, explained.inertia) {
   inertia.text <- sprintf("(Explained Inertia: %.2f%%)", explained.inertia)
   
@@ -70,7 +72,193 @@ NULL
   labels
 }
 
+# ============================================================
+# riem.plot S3 interface
+# ============================================================
+#' Plot Riemannian PCA Results
+#'
+#' Plots individuals or variables from a Riemannian PCA object or from manually
+#' supplied coordinates.
+#'
+#' @param data A `"riem.pca"` object or a numeric data frame/matrix used by the
+#'   default plotting method.
+#' @param ... Additional arguments passed to methods.
+#'
+#' @return A plot.
+#'
+#' @export
+riem.plot <- function(data, ...) {
+  UseMethod("riem.plot", data)
+}
+#' Plot Riemannian PCA Results
+#'
+#' @param data An object of class `"riem.pca"`.
+#' @param choix Character string. Must be one of `"ind"` or `"var"`.
+#' @param axes Integer vector of length 2 indicating the dimensions to plot.
+#'   If `NULL`, uses `data$axes`.
+#' @param title Character string. Plot title.
+#' @param ... Additional arguments passed to [riem.plot.default()].
+#'
+#' @return A plot.
+#'
+#' @export
+riem.plot.riem.pca <- function(
+    data,
+    choix = c("ind", "var"),
+    axes = NULL,
+    title = NULL,
+    ...
+) {
+  choix <- match.arg(choix)
+  
+  if (is.null(axes)) {
+    axes <- data$axes
+  }
+  
+  if (is.null(axes)) {
+    axes <- c(1, 2)
+  }
+  
+  if (
+    !is.numeric(axes) ||
+    length(axes) != 2L ||
+    any(is.na(axes)) ||
+    any(axes < 1L) ||
+    any(axes != floor(axes))
+  ) {
+    stop("axes must be an integer vector of length 2.", call. = FALSE)
+  }
+  
+  axes <- as.integer(axes)
+  
+  if (any(axes > ncol(data$ind$coord))) {
+    stop(
+      "The selected axes are not available in data$ind$coord.",
+      call. = FALSE
+    )
+  }
+  
+  if (any(axes > ncol(data$var$coord))) {
+    stop(
+      "The selected axes are not available in data$var$coord.",
+      call. = FALSE
+    )
+  }
+  
+  explained.inertia <- sum(data$eig[axes, "percentage of variance"])
+  
+  if (choix == "ind") {
+    components <- data$ind$coord[, axes, drop = FALSE]
+    
+    return(
+      riem.plot.default(
+        data = data$data,
+        choix = "ind",
+        components = components,
+        explained.inertia = explained.inertia,
+        title = title,
+        ...
+      )
+    )
+  }
+  
+  correlations <- data$var$coord[, axes, drop = FALSE]
+  
+  riem.plot.default(
+    data = data$data,
+    choix = "var",
+    correlations = correlations,
+    explained.inertia = explained.inertia,
+    title = title,
+    ...
+  )
+}
+#' Default Method for Riemannian PCA Plots
+#'
+#' @param data A numeric data frame or matrix.
+#' @param choix Character string. Must be one of `"ind"` or `"var"`.
+#' @param components Coordinates of the individuals.
+#' @param correlations Coordinates or correlations of the variables.
+#' @param clusters Optional vector of cluster labels used to color individuals.
+#' @param explained.inertia Percentage of explained inertia for the plotted axes.
+#' @param title Character string. Plot title.
+#' @param ... Additional arguments.
+#'
+#' @return A plot.
+#'
+#' @examples
+#' data <- iris[, 1:4]
+#' components <- prcomp(data, scale. = TRUE)$x
+#' correlations <- cor(data, components[, 1:2])
+#'
+#' riem.plot(
+#'   data = data,
+#'   choix = "ind",
+#'   components = components
+#' )
+#'
+#' riem.plot(
+#'   data = data,
+#'   choix = "var",
+#'   correlations = correlations
+#' )
+#'
+#' @export
+riem.plot.default <- function(
+    data,
+    choix = c("ind", "var"),
+    components = NULL,
+    correlations = NULL,
+    clusters = NULL,
+    explained.inertia = 0,
+    title = "",
+    ...
+) {
+  choix <- match.arg(choix)
+  
+  if (choix == "ind") {
+    if (is.null(components)) {
+      stop(
+        "components must be provided when choix = 'ind'.",
+        call. = FALSE
+      )
+    }
+    
+    return(
+      .riem.plot.principal.plane(
+        data = data,
+        components = components,
+        clusters = clusters,
+        explained.inertia = explained.inertia,
+        title = title,
+        ...
+      )
+    )
+  }
+  
+  if (choix == "var") {
+    if (is.null(correlations)) {
+      stop(
+        "correlations must be provided when choix = 'var'.",
+        call. = FALSE
+      )
+    }
+    
+    return(
+      .riem.plot.correlation.circle(
+        data = data,
+        correlations = correlations,
+        explained.inertia = explained.inertia,
+        title = title,
+        ...
+      )
+    )
+  }
+}
 
+# ============================================================
+# Helpers for riem.plot
+# ============================================================
 #' Plot a Correlation Circle
 #'
 #' Generates a correlation circle for the first two components. This plot is
@@ -92,7 +280,7 @@ NULL
 #' @return A `ggplot` object.
 #'
 #' @noRd
-riem.plot.correlation.circle <- function(
+.riem.plot.correlation.circle <- function(
     data,
     correlations,
     explained.inertia = 0,
@@ -185,8 +373,6 @@ riem.plot.correlation.circle <- function(
     ) +
     ggplot2::theme_minimal()
 }
-
-
 #' Plot the Principal Plane whith ggplot2
 #'
 #' Generates a two-dimensional principal plane from a component matrix using
@@ -213,16 +399,16 @@ riem.plot.correlation.circle <- function(
 #' data <- iris[, 1:4]
 #' components <- prcomp(data, scale. = TRUE)$x
 #'
-#' riem.plot.principal.plane(data, components)
+#' .riem.plot.principal.plane(data, components)
 #'
-#' riem.plot.principal.plane(
+#' .riem.plot.principal.plane(
 #'   data = data,
 #'   components = components,
 #'   clusters = iris$Species
 #' )
 #'
 #' @noRd
-riem.plot.principal.plane_ggplot2 <- function(
+.riem.plot.principal.plane_ggplot2 <- function(
     data,
     components,
     clusters = NULL,
@@ -332,8 +518,6 @@ riem.plot.principal.plane_ggplot2 <- function(
   
   p
 }
-
-
 #' Plot the Riemannian Principal Plane whit plotly
 #'
 #' Generates a two-dimensional principal plane using the first two Riemannian
@@ -361,13 +545,14 @@ riem.plot.principal.plane_ggplot2 <- function(
 #' @param label.size Numeric size of the individual labels. Defaults to `3`.
 #' @param interactive Logical. If `TRUE`, returns an interactive `plotly` plot.
 #'   If `FALSE`, returns a static `ggplot2` plot. Defaults to `FALSE`.
+#' @param ... Additional arguments, currently unused.
 #'
 #' @return If `interactive = FALSE`, a `ggplot` object. If
 #'   `interactive = TRUE`, a `plotly` object.
 #'
 #' @examples
 #' # Static plot
-#' riem.plot.principal.plane(
+#' .riem.plot.principal.plane(
 #'   data = data.analysis,
 #'   components = components,
 #'   clusters = clusters,
@@ -375,7 +560,7 @@ riem.plot.principal.plane_ggplot2 <- function(
 #' )
 #'
 #' # Interactive plot
-#' riem.plot.principal.plane(
+#' .riem.plot.principal.plane(
 #'   data = data.analysis,
 #'   components = components,
 #'   clusters = clusters,
@@ -384,7 +569,7 @@ riem.plot.principal.plane_ggplot2 <- function(
 #' )
 #'
 #' @noRd
-riem.plot.principal.plane <- function(
+.riem.plot.principal.plane <- function(
     data,
     components,
     clusters = NULL,
@@ -515,292 +700,89 @@ riem.plot.principal.plane <- function(
   p
 }
 
-
-#' Plot Riemannian Results
+# ============================================================
+# riem.biplot S3 interface
+# ============================================================
+#' Riemannian PCA Biplot
 #'
-#' Plots either the principal plane for individuals or the correlation circle
-#' for variables.
+#' Creates a biplot from a Riemannian PCA object or from manually supplied
+#' coordinates.
 #'
-#' @param data A numeric data frame or matrix.
-#' @param choix Character. Either `"ind"` for the principal plane or `"var"` for
-#'   the correlation circle.
-#' @param components A matrix or data frame containing the coordinates of the
-#'   individuals on the components. Required when `choix = "ind"`.
-#' @param correlations A matrix or data frame containing the correlations
-#'   between variables and components. Required when `choix = "var"`.
-#' @param clusters Optional vector of cluster labels used to color individuals
-#'   according to the cluster they belong to. Used only when `choix = "ind"`.
-#' @param explained.inertia Numeric percentage of inertia explained by the
-#'   plotted components. Defaults to `0`.
-#' @param title Optional character string added above the default title.
-#' @param ... Additional arguments passed to the selected plotting function.
+#' @param data A `"riem.pca"` object or a numeric data frame/matrix used by the
+#'   default biplot method.
+#' @param ... Additional arguments passed to methods.
 #'
-#' @return A `ggplot` object.
-#'
-#' @examples
-#' data <- iris[, 1:4]
-#' components <- prcomp(data, scale. = TRUE)$x
-#' correlations <- cor(data, components[, 1:2])
-#'
-#' riem.plot(
-#'   data = data,
-#'   choix = "ind",
-#'   components = components
-#' )
-#'
-#' riem.plot(
-#'   data = data,
-#'   choix = "var",
-#'   correlations = correlations
-#' )
+#' @return A biplot.
 #'
 #' @export
-riem.plot <- function(
+riem.biplot <- function(data, ...) {
+  UseMethod("riem.biplot", data)
+}
+#' Riemannian PCA Biplot
+#'
+#' @param data An object of class `"riem.pca"`.
+#' @param axes Integer vector of length 2 indicating the dimensions to plot.
+#'   If `NULL`, uses `data$axes`.
+#' @param title Character string. Plot title.
+#' @param ... Additional arguments passed to [riem.biplot.default()].
+#'
+#' @return A biplot.
+#'
+#' @export
+riem.biplot.riem.pca <- function(
     data,
-    choix = c("ind", "var"),
-    components = NULL,
-    correlations = NULL,
-    clusters = NULL,
-    explained.inertia = 0,
-    title = "",
+    axes = NULL,
+    title = NULL,
     ...
 ) {
-  choix <- match.arg(choix)
-  
-  if (choix == "ind") {
-    if (is.null(components)) {
-      stop(
-        "components must be provided when choix = 'ind'.",
-        call. = FALSE
-      )
-    }
-    
-    return(
-      riem.plot.principal.plane(
-        data = data,
-        components = components,
-        clusters = clusters,
-        explained.inertia = explained.inertia,
-        title = title,
-        ...
-      )
-    )
+  if (is.null(axes)) {
+    axes <- data$axes
   }
   
-  if (choix == "var") {
-    if (is.null(correlations)) {
-      stop(
-        "correlations must be provided when choix = 'var'.",
-        call. = FALSE
-      )
-    }
-    
-    return(
-      riem.plot.correlation.circle(
-        data = data,
-        correlations = correlations,
-        explained.inertia = explained.inertia,
-        title = title,
-        ...
-      )
-    )
-  }
-}
-
-#' Plot a Biplot whit ggplot2
-#'
-#' Generates a biplot showing individuals on the principal plane and variables
-#' as arrows projected onto the same component space.
-#'
-#' @param data A data frame containing the original data. Row names are used as
-#'   point labels and column names are used as variable labels.
-#' @param components A matrix or data frame containing at least two components.
-#' @param correlations A matrix or data frame containing the correlations
-#'   between variables and components.
-#' @param clusters Optional vector of cluster labels used to color individuals
-#'   according to the cluster they belong to.
-#' @param explained.inertia Numeric percentage of inertia explained by the
-#'   plotted components. Defaults to `0`.
-#' @param title Optional character string added above the default title.
-#' @param var.scale Numeric scaling factor for variable arrows. Defaults to
-#'   `NULL`, which automatically scales arrows to the individual plane.
-#' @param point.size Numeric size of the points. Defaults to `2`.
-#' @param alpha Numeric transparency value between 0 and 1. Defaults to `1`.
-#' @param show.ind.labels Logical. If `TRUE`, displays individual labels.
-#'   Defaults to `TRUE`.
-#' @param show.var.labels Logical. If `TRUE`, displays variable labels.
-#'   Defaults to `TRUE`.
-#' @param ind.label.size Numeric size of individual labels. Defaults to `3`.
-#' @param var.label.size Numeric size of variable labels. Defaults to `3`.
-#' @param arrow.size Numeric line width for arrows. Defaults to `0.4`.
-#' @param var.color Character string indicating the color of variable arrows and
-#'   variable labels. Defaults to `"red"`.
-#'   
-#' @return A `ggplot` object.
-#'
-#' @noRd
-riem.biplot_ggplot2 <- function(
-    data,
-    components,
-    correlations,
-    clusters = NULL,
-    explained.inertia = 0,
-    title = "",
-    var.scale = NULL,
-    point.size = 2,
-    alpha = 1,
-    show.ind.labels = TRUE,
-    show.var.labels = TRUE,
-    ind.label.size = 3,
-    var.label.size = 3,
-    arrow.size = 0.4,
-    var.color = "red"
-) {
-  data <- .validate.plot.data.frame(data)
-  components <- .validate.components.for.plot(components, min.cols = 2)
-  correlations <- as.data.frame(correlations)
-  
-  if (nrow(data) != nrow(components)) {
-    stop("data and components must have the same number of rows.", call. = FALSE)
+  if (is.null(axes)) {
+    axes <- c(1, 2)
   }
   
-  if (ncol(correlations) < 2) {
-    stop("correlations must have at least two columns.", call. = FALSE)
+  if (
+    !is.numeric(axes) ||
+    length(axes) != 2L ||
+    any(is.na(axes)) ||
+    any(axes < 1L) ||
+    any(axes != floor(axes))
+  ) {
+    stop("axes must be an integer vector of length 2.", call. = FALSE)
   }
   
-  if (nrow(correlations) > ncol(data)) {
+  axes <- as.integer(axes)
+  
+  if (any(axes > ncol(data$ind$coord))) {
     stop(
-      "The number of rows in correlations cannot be greater than the number ",
-      "of columns in data.",
+      "The selected axes are not available in data$ind$coord.",
       call. = FALSE
     )
   }
   
-  ind.data <- data.frame(
-    Component.1 = components[, 1],
-    Component.2 = components[, 2],
-    label = .get.row.labels(data)
-  )
-  
-  if (is.null(var.scale)) {
-    ind.max <- max(abs(c(ind.data$Component.1, ind.data$Component.2)))
-    var.max <- max(abs(c(correlations[[1]], correlations[[2]])))
-    
-    if (var.max == 0) {
-      var.scale <- 1
-    } else {
-      var.scale <- 0.8 * ind.max / var.max
-    }
+  if (any(axes > ncol(data$var$coord))) {
+    stop(
+      "The selected axes are not available in data$var$coord.",
+      call. = FALSE
+    )
   }
   
-  var.data <- data.frame(
-    x = 0,
-    y = 0,
-    xend = correlations[[1]] * var.scale,
-    yend = correlations[[2]] * var.scale,
-    label = colnames(data)[seq_len(nrow(correlations))]
-  )
+  components <- data$ind$coord[, axes, drop = FALSE]
+  correlations <- data$var$coord[, axes, drop = FALSE]
+  explained.inertia <- sum(data$eig[axes, "percentage of variance"])
   
-  full.title <- .visualization.title(
+  riem.biplot.default(
+    data = data$data,
+    components = components,
+    correlations = correlations,
+    explained.inertia = explained.inertia,
     title = title,
-    default.title = "Biplot",
-    explained.inertia = explained.inertia
+    ...
   )
-  
-  has.clusters <- !is.null(clusters)
-  
-  if (has.clusters) {
-    clusters <- validate.clusters(clusters, n = nrow(data))
-    n.clusters <- length(levels(clusters))
-    palette <- get.adaptive.palette(n.clusters)
-    
-    ind.data$cluster <- clusters
-    
-    p <- ggplot2::ggplot(
-      ind.data,
-      ggplot2::aes(
-        x = .data[["Component.1"]],
-        y = .data[["Component.2"]],
-        color = .data[["cluster"]]
-      )
-    ) +
-      ggplot2::geom_point(size = point.size, alpha = alpha) +
-      ggplot2::scale_color_manual(values = palette) +
-      ggplot2::labs(
-        title = full.title,
-        x = "Component 1",
-        y = "Component 2",
-        color = "Clusters"
-      )
-  } else {
-    p <- ggplot2::ggplot(
-      ind.data,
-      ggplot2::aes(
-        x = .data[["Component.1"]],
-        y = .data[["Component.2"]]
-      )
-    ) +
-      ggplot2::geom_point(
-        color = "gray40",
-        size = point.size,
-        alpha = alpha
-      ) +
-      ggplot2::labs(
-        title = full.title,
-        x = "Component 1",
-        y = "Component 2"
-      )
-  }
-  
-  p <- p +
-    ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed") +
-    ggplot2::geom_segment(
-      data = var.data,
-      ggplot2::aes(
-        x = .data[["x"]],
-        y = .data[["y"]],
-        xend = .data[["xend"]],
-        yend = .data[["yend"]]
-      ),
-      inherit.aes = FALSE,
-      arrow = grid::arrow(length = grid::unit(0.15, "cm")),
-      linewidth = arrow.size,
-      alpha = 0.8,
-      color = var.color
-    ) +
-    ggplot2::coord_fixed() +
-    ggplot2::theme_minimal()
-  
-  if (isTRUE(show.ind.labels)) {
-    p <- p +
-      ggrepel::geom_text_repel(
-        ggplot2::aes(label = .data[["label"]]),
-        size = ind.label.size,
-        show.legend = FALSE
-      )
-  }
-  
-  if (isTRUE(show.var.labels)) {
-    p <- p +
-      ggrepel::geom_text_repel(
-        data = var.data,
-        ggplot2::aes(
-          x = .data[["xend"]],
-          y = .data[["yend"]],
-          label = .data[["label"]]
-        ),
-        inherit.aes = FALSE,
-        size = var.label.size,
-        color = var.color
-      )
-  }
-  
-  p
 }
-
-
-#' Plot a Riemannian Biplot
+#' Default Method for Riemannian PCA Biplots
 #'
 #' Generates a biplot showing individuals on the principal plane and variables
 #' as arrows projected onto the same component space.
@@ -843,6 +825,7 @@ riem.biplot_ggplot2 <- function(
 #'   variable labels. Defaults to `"red"`.
 #' @param interactive Logical. If `TRUE`, returns an interactive `plotly` plot.
 #'   If `FALSE`, returns a static `ggplot2` plot. Defaults to `FALSE`.
+#' @param ... Additional arguments, currently unused.
 #'
 #' @return If `interactive = FALSE`, a `ggplot` object. If
 #'   `interactive = TRUE`, a `plotly` object.
@@ -869,10 +852,10 @@ riem.biplot_ggplot2 <- function(
 #' )
 #'
 #' @export
-riem.biplot <- function(
+riem.biplot.default <- function(
     data,
-    components,
-    correlations,
+    components = NULL,
+    correlations = NULL,
     clusters = NULL,
     explained.inertia = 0,
     title = "",
@@ -885,8 +868,23 @@ riem.biplot <- function(
     var.label.size = 3,
     arrow.size = 0.4,
     var.color = "red",
-    interactive = FALSE
+    interactive = FALSE,
+    ...
 ) {
+  if (is.null(components)) {
+    stop(
+      "components must be provided.",
+      call. = FALSE
+    )
+  }
+  
+  if (is.null(correlations)) {
+    stop(
+      "correlations must be provided.",
+      call. = FALSE
+    )
+  }
+  
   data <- .validate.plot.data.frame(data)
   components <- .validate.components.for.plot(components, min.cols = 2)
   correlations <- as.data.frame(correlations)
@@ -1087,6 +1085,204 @@ riem.biplot <- function(
   p
 }
 
+# ============================================================
+# Helpers for riem.biplot
+# ============================================================
+#' Plot a Biplot whit ggplot2
+#'
+#' Generates a biplot showing individuals on the principal plane and variables
+#' as arrows projected onto the same component space.
+#'
+#' @param data A data frame containing the original data. Row names are used as
+#'   point labels and column names are used as variable labels.
+#' @param components A matrix or data frame containing at least two components.
+#' @param correlations A matrix or data frame containing the correlations
+#'   between variables and components.
+#' @param clusters Optional vector of cluster labels used to color individuals
+#'   according to the cluster they belong to.
+#' @param explained.inertia Numeric percentage of inertia explained by the
+#'   plotted components. Defaults to `0`.
+#' @param title Optional character string added above the default title.
+#' @param var.scale Numeric scaling factor for variable arrows. Defaults to
+#'   `NULL`, which automatically scales arrows to the individual plane.
+#' @param point.size Numeric size of the points. Defaults to `2`.
+#' @param alpha Numeric transparency value between 0 and 1. Defaults to `1`.
+#' @param show.ind.labels Logical. If `TRUE`, displays individual labels.
+#'   Defaults to `TRUE`.
+#' @param show.var.labels Logical. If `TRUE`, displays variable labels.
+#'   Defaults to `TRUE`.
+#' @param ind.label.size Numeric size of individual labels. Defaults to `3`.
+#' @param var.label.size Numeric size of variable labels. Defaults to `3`.
+#' @param arrow.size Numeric line width for arrows. Defaults to `0.4`.
+#' @param var.color Character string indicating the color of variable arrows and
+#'   variable labels. Defaults to `"red"`.
+#'   
+#' @return A `ggplot` object.
+#'
+#' @noRd
+.riem.biplot_ggplot2 <- function(
+    data,
+    components,
+    correlations,
+    clusters = NULL,
+    explained.inertia = 0,
+    title = "",
+    var.scale = NULL,
+    point.size = 2,
+    alpha = 1,
+    show.ind.labels = TRUE,
+    show.var.labels = TRUE,
+    ind.label.size = 3,
+    var.label.size = 3,
+    arrow.size = 0.4,
+    var.color = "red"
+) {
+  data <- .validate.plot.data.frame(data)
+  components <- .validate.components.for.plot(components, min.cols = 2)
+  correlations <- as.data.frame(correlations)
+  
+  if (nrow(data) != nrow(components)) {
+    stop("data and components must have the same number of rows.", call. = FALSE)
+  }
+  
+  if (ncol(correlations) < 2) {
+    stop("correlations must have at least two columns.", call. = FALSE)
+  }
+  
+  if (nrow(correlations) > ncol(data)) {
+    stop(
+      "The number of rows in correlations cannot be greater than the number ",
+      "of columns in data.",
+      call. = FALSE
+    )
+  }
+  
+  ind.data <- data.frame(
+    Component.1 = components[, 1],
+    Component.2 = components[, 2],
+    label = .get.row.labels(data)
+  )
+  
+  if (is.null(var.scale)) {
+    ind.max <- max(abs(c(ind.data$Component.1, ind.data$Component.2)))
+    var.max <- max(abs(c(correlations[[1]], correlations[[2]])))
+    
+    if (var.max == 0) {
+      var.scale <- 1
+    } else {
+      var.scale <- 0.8 * ind.max / var.max
+    }
+  }
+  
+  var.data <- data.frame(
+    x = 0,
+    y = 0,
+    xend = correlations[[1]] * var.scale,
+    yend = correlations[[2]] * var.scale,
+    label = colnames(data)[seq_len(nrow(correlations))]
+  )
+  
+  full.title <- .visualization.title(
+    title = title,
+    default.title = "Biplot",
+    explained.inertia = explained.inertia
+  )
+  
+  has.clusters <- !is.null(clusters)
+  
+  if (has.clusters) {
+    clusters <- validate.clusters(clusters, n = nrow(data))
+    n.clusters <- length(levels(clusters))
+    palette <- get.adaptive.palette(n.clusters)
+    
+    ind.data$cluster <- clusters
+    
+    p <- ggplot2::ggplot(
+      ind.data,
+      ggplot2::aes(
+        x = .data[["Component.1"]],
+        y = .data[["Component.2"]],
+        color = .data[["cluster"]]
+      )
+    ) +
+      ggplot2::geom_point(size = point.size, alpha = alpha) +
+      ggplot2::scale_color_manual(values = palette) +
+      ggplot2::labs(
+        title = full.title,
+        x = "Component 1",
+        y = "Component 2",
+        color = "Clusters"
+      )
+  } else {
+    p <- ggplot2::ggplot(
+      ind.data,
+      ggplot2::aes(
+        x = .data[["Component.1"]],
+        y = .data[["Component.2"]]
+      )
+    ) +
+      ggplot2::geom_point(
+        color = "gray40",
+        size = point.size,
+        alpha = alpha
+      ) +
+      ggplot2::labs(
+        title = full.title,
+        x = "Component 1",
+        y = "Component 2"
+      )
+  }
+  
+  p <- p +
+    ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed") +
+    ggplot2::geom_segment(
+      data = var.data,
+      ggplot2::aes(
+        x = .data[["x"]],
+        y = .data[["y"]],
+        xend = .data[["xend"]],
+        yend = .data[["yend"]]
+      ),
+      inherit.aes = FALSE,
+      arrow = grid::arrow(length = grid::unit(0.15, "cm")),
+      linewidth = arrow.size,
+      alpha = 0.8,
+      color = var.color
+    ) +
+    ggplot2::coord_fixed() +
+    ggplot2::theme_minimal()
+  
+  if (isTRUE(show.ind.labels)) {
+    p <- p +
+      ggrepel::geom_text_repel(
+        ggplot2::aes(label = .data[["label"]]),
+        size = ind.label.size,
+        show.legend = FALSE
+      )
+  }
+  
+  if (isTRUE(show.var.labels)) {
+    p <- p +
+      ggrepel::geom_text_repel(
+        data = var.data,
+        ggplot2::aes(
+          x = .data[["xend"]],
+          y = .data[["yend"]],
+          label = .data[["label"]]
+        ),
+        inherit.aes = FALSE,
+        size = var.label.size,
+        color = var.color
+      )
+  }
+  
+  p
+}
+
+# ============================================================
+# Additional visualizations
+# ============================================================
 #' Plot a Three-Dimensional Scatter Plot
 #'
 #' Creates an interactive three-dimensional scatter plot from selected columns
@@ -1114,14 +1310,14 @@ riem.biplot <- function(
 #'
 #' @examples
 #' \donttest{
-#' riem.plot.3d(
+#' riem.plot3d(
 #'   data = iris,
 #'   x.col = "Sepal.Length",
 #'   y.col = "Sepal.Width",
 #'   z.col = "Petal.Length"
 #' )
 #'
-#' riem.plot.3d(
+#' riem.plot3d(
 #'   data = iris,
 #'   x.col = "Sepal.Length",
 #'   y.col = "Sepal.Width",
@@ -1131,7 +1327,7 @@ riem.biplot <- function(
 #' }
 #'
 #' @export
-riem.plot.3d <- function(
+riem.plot3d <- function(
     data,
     x.col,
     y.col,

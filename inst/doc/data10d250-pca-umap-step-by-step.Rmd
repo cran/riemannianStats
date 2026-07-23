@@ -1,9 +1,9 @@
 ---
-title: "Riemannian STATS Example: Data10D_250 Data Set"
+title: "Step-by-Step Riemannian PCA with UMAP on Synthetic Data"
 author: "Oldemar Rodríguez Rojas & Jennifer Lobo Vásquez"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Data10D_250 Example}
+  %\VignetteIndexEntry{Step-by-Step Riemannian PCA with UMAP on Synthetic Data}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -318,7 +318,7 @@ head(data.viz)
 The first three Riemannian components are visualized using a three-dimensional plot. This representation makes it possible to analyze the spatial distribution of the observations and facilitates the interpretation of possible groupings when a cluster variable is used to color the points.
 
 ```{r plot-3d-components, eval=FALSE}
-riem.plot.3d(
+riem.plot3d(
   data = data.viz,
   x.col = "Riemannian.Component1",
   y.col = "Riemannian.Component2",

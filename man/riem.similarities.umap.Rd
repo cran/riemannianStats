@@ -7,9 +7,10 @@
 riem.similarities.umap(
   data,
   n.neighbors = 3,
-  min.dist = 0.1,
+  min.dist = NULL,
   metric = "euclidean",
-  sparse = FALSE
+  sparse = FALSE,
+  verbose = FALSE
 )
 }
 \arguments{
@@ -19,26 +20,41 @@ columns are variables.}
 \item{n.neighbors}{Integer. Number of nearest neighbors used to construct the
 local graph. Defaults to `3`.}
 
-\item{min.dist}{Numeric. Kept for API compatibility with UMAP workflows.
-The similarity graph itself is driven by local neighborhoods and the
-distance metric. Defaults to `0.1`.}
+\item{min.dist}{Numeric or `NULL`. Kept only for API compatibility with UMAP
+workflows. This parameter is not used by this function because
+[uwot::similarity_graph()] constructs the similarity graph directly from
+local neighborhoods and the distance metric. Defaults to `NULL`.}
 
-\item{metric}{Character string. Distance metric used by UMAP. Defaults to
-`"euclidean"`.}
+\item{metric}{Character string. Distance metric used by UMAP. Supported
+values are `"euclidean"`, `"cosine"`, `"manhattan"`, `"hamming"` and
+`"correlation"`. Defaults to `"euclidean"`.}
 
 \item{sparse}{Logical. If `TRUE`, returns the sparse graph returned by
 `uwot`; if `FALSE`, returns a dense matrix. Defaults to `FALSE`.}
+
+\item{verbose}{Logical. If `TRUE`, prints information about the graph
+construction. Defaults to `FALSE`.}
 }
 \value{
-A numeric matrix or sparse matrix of UMAP similarities.
+A numeric matrix or sparse matrix of UMAP similarities. The returned
+  object has attributes `"n.neighbors"`, `"min.dist"`, `"metric"` and
+  `"type"`.
 }
 \description{
-Calculates a dense matrix of UMAP graph similarities from the local
-neighborhood graph of a numeric dataset.
+Calculates a matrix of UMAP graph similarities from the local neighborhood
+graph of a numeric dataset.
 }
 \details{
 This function is the R equivalent of extracting `reducer.graph_` from
-`umap-learn` in Python and converting it to a dense matrix.
+`umap-learn` in Python and converting it to a similarity matrix.
+
+
+The function constructs a fuzzy similarity graph using
+[uwot::similarity_graph()]. The diagonal is set to zero to follow the
+convention used by the other similarity functions in `riemannianStats`.
+
+When `sparse = FALSE`, the graph is returned as a dense numeric matrix.
+When `sparse = TRUE`, the sparse graph returned by `uwot` is preserved.
 }
 \examples{
 similarities <- riem.similarities.umap(
@@ -46,5 +62,6 @@ similarities <- riem.similarities.umap(
   n.neighbors = 5
 )
 dim(similarities)
+attr(similarities, "type")
 
 }
